@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Todo · Filtros v3</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --terracota:#b5472a; --ocre:#e8a33d; --cantera:#f0c9b6;
+    --crema:#fbf4ea; --noche:#0e2a2d; --green:#2E7D4F;
+    --disp:'Fraunces',ui-serif,Georgia,serif;
+    --body:'Figtree',ui-sans-serif,system-ui,sans-serif;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:var(--body); background:#d9cdbb;
+    min-height:100vh; display:flex; flex-direction:column; align-items:center;
+    padding:14px 10px 40px; color:var(--noche);
+  }
+  .phone{
+    width:100%; max-width:390px; background:var(--crema);
+    border-radius:26px; overflow:hidden; box-shadow:0 10px 40px rgba(14,42,45,.28);
+    border:1px solid #cbb9a3; position:relative; min-height:720px;
+    display:flex; flex-direction:column;
+  }
+  /* top chrome */
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:12px 14px 10px; border-bottom:1px solid var(--cantera);
+    background:var(--crema);
+  }
+  .brand{font-family:var(--disp); font-weight:700; font-size:21px; color:var(--terracota); letter-spacing:-.5px;}
+  .lang{font-size:12px; font-weight:700; color:var(--noche); opacity:.6; border:1px solid var(--cantera); border-radius:999px; padding:3px 9px; background:#fff;}
+
+  /* filter bar */
+  .bar{
+    display:flex; gap:8px; padding:11px 12px; overflow-x:auto; align-items:center;
+    border-bottom:1px solid var(--cantera); background:var(--crema);
+    -ms-overflow-style:none; scrollbar-width:none;
+  }
+  .bar::-webkit-scrollbar{display:none;}
+  .btn{
+    flex:0 0 auto; white-space:nowrap; border-radius:999px;
+    border:1px solid var(--cantera); background:var(--crema);
+    padding:8px 13px; font-size:14px; font-weight:600; color:var(--noche);
+    display:inline-flex; align-items:center; gap:6px; cursor:pointer;
+    transition:all .16s ease;
+  }
+  .btn .car{font-size:10px; opacity:.7; transition:transform .16s;}
+  .btn.open{background:var(--noche); color:var(--crema); border-color:var(--noche);}
+  .btn.open .car{transform:rotate(180deg);}
+  .btn.icon{font-size:16px; padding:8px 11px;}
+  .btn.icon.active{background:var(--terracota); color:var(--crema); border-color:var(--terracota);}
+  /* collapsed category = green check */
+  .btn.chosen{background:var(--green); color:#fff; border-color:var(--green);}
+  .btn.chosen .ck{font-weight:800;}
+  /* active secondary (type/diet/class with a pick) */
+  .btn.sel{background:var(--terracota); color:var(--crema); border-color:var(--terracota);}
+  .btn.sel.diet{background:var(--green); border-color:var(--green); color:#fff;}
+  .btn.pop{animation:pop .22s ease;}
+  @keyframes pop{from{opacity:0; transform:translateY(-4px) scale(.96);} to{opacity:1; transform:none;}}
+
+  /* dropdown panel */
+  .scrim{position:absolute; inset:0; background:rgba(14,42,45,.18); z-index:40; display:none;}
+  .scrim.show{display:block;}
+  .panel{
+    position:absolute; z-index:50; background:var(--crema);
+    border:1px solid var(--cantera); border-radius:18px; box-shadow:0 12px 34px rgba(14,42,45,.28);
+    padding:7px; width:232px; max-height:60%; overflow-y:auto; display:none;
+  }
+  .panel.show{display:block;}
+  .row{
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    width:100%; border:none; background:none; text-align:left;
+    padding:11px 12px; border-radius:12px; font-family:var(--body);
+    font-size:15px; font-weight:600; color:var(--noche); cursor:pointer;
+  }
+  .row:hover{background:rgba(240,201,182,.4);}
+  .row.on{background:var(--terracota); color:var(--crema);}
+  .row.on.diet{background:var(--green); color:#fff;}
+  .row.on.ev{background:var(--ocre); color:var(--noche);}
+  .row .ck{opacity:0; font-weight:800;}
+  .row.on .ck{opacity:1;}
+  .phint{font-size:11px; color:rgba(14,42,45,.6); padding:5px 12px 7px; line-height:1.35;}
+  .pdiv{border-top:1px solid var(--cantera); margin:5px 2px;}
+  .seg{display:flex; background:rgba(240,201,182,.5); border-radius:999px; padding:3px; margin:4px 4px 2px;}
+  .seg button{flex:1; border:none; background:none; border-radius:999px; padding:7px; font-size:13px; font-weight:700; color:rgba(14,42,45,.6); font-family:var(--body); cursor:pointer;}
+  .seg button.on{background:var(--crema); color:var(--noche); box-shadow:0 1px 3px rgba(0,0,0,.12);}
+
+  /* fake map behind */
+  .stage{position:relative; flex:1; background:
+      radial-gradient(circle at 30% 30%, #e7ddc9, #d6c8b0);
+    overflow:hidden;}
+  .maptxt{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; text-align:center; padding:0 40px; color:rgba(14,42,45,.4); font-size:13px; font-weight:600; line-height:1.5;}
+  .pin{position:absolute; width:26px; height:26px; transform:translate(-50%,-100%); font-size:22px;}
+  .statebadge{
+    position:absolute; left:12px; bottom:12px; right:12px; z-index:20;
+    background:var(--noche); color:var(--crema); border-radius:14px;
+    padding:11px 14px; font-size:12.5px; line-height:1.5; box-shadow:0 6px 20px rgba(0,0,0,.25);
+  }
+  .statebadge b{color:var(--ocre);}
+  .viewtoggle{position:absolute; top:10px; right:12px; z-index:20; background:var(--crema); border:1px solid var(--cantera); border-radius:999px; padding:6px 12px; font-size:12px; font-weight:700; cursor:pointer;}
+  .note{max-width:390px; font-size:12px; color:#5c5244; margin:12px 4px 0; line-height:1.5;}
+  .note b{color:#3a3328;}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="topbar">
+    <div class="brand">Todo</div>
+    <button class="lang" id="lang" onclick="toggleLang()">EN</button>
+  </div>
+
+  <div class="bar" id="bar"></div>
+
+  <div class="stage">
+    <button class="viewtoggle" id="vtoggle" onclick="toggleView()"></button>
+    <div class="maptxt" id="maptxt"></div>
+    <div class="statebadge" id="state"></div>
+  </div>
+
+  <!-- panels rendered into here -->
+  <div class="scrim" id="scrim" onclick="closeAll()"></div>
+  <div class="panel" id="panel"></div>
+</div>
+
+<div class="note" id="note"></div>
+
+<script>
+/* ---------- vocabulary (mirrors the real registry we'd build) ---------- */
+const L = {
+  bar_cat:   {es:"Categoría", en:"Category"},
+  bar_type:  {es:"Tipo", en:"Type"},
+  bar_diet:  {es:"Dieta", en:"Diet"},
+  bar_class: {es:"Clase", en:"Class"},
+  mapview:   {es:"Ver lista", en:"View list"},
+  listview:  {es:"Ver mapa", en:"View map"},
+};
+const CATS = [
+  {k:"entertainment", es:"Entretenimiento", en:"Entertainment", emoji:"🎭", live:true,
+    types:[["cine","Cine","Cinema"],["teatro","Teatro","Theatre"],["club","Club","Club"],
+           ["cocteleria","Coctelería","Cocktails"],["live_music_venue","Música en vivo","Live music venue"]]},
+  {k:"events", es:"Eventos", en:"Events", emoji:"✨", live:true, isEvents:true,
+    types:[["live_music","Música en vivo","Live music"],["dj_dance","DJ / Baile","DJ / Dance"],
+           ["open_mic","Micrófono abierto","Open mic"],["trivia","Trivia","Trivia"],["market","Mercado","Market"],
+           ["food_special","Comida","Dining"],["art","Arte","Art"],["theatre","Teatro","Theatre"],
+           ["film","Cine","Film"],["sports","Deportes","Sports"],["class_workshop","Clase / Taller","Class / Workshop"]],
+    classTypes:[["art_class","Arte","Art"],["cooking","Cocina","Cooking"],["language","Idiomas","Language"]]},
+  {k:"food_drink", es:"Comida y Bebida", en:"Food + Drink", emoji:"🍽", live:true, diet:true,
+    types:[["restaurante","Restaurante","Restaurant"],["cafe","Café","Café"],
+           ["cocteleria","Coctelería","Cocktails"],["vino","Vino","Wine"],
+           ["cantina","Cantina","Cantina"],["sports_bar","Bar deportivo","Sports bar"]]},
+  {k:"sights", es:"Lugares", en:"Sights", emoji:"📍", live:true,
+    types:[["landmark","Lugar emblemático","Landmark"],["iglesia","Iglesia","Church"],
+           ["mirador","Mirador","Viewpoint"],["parque","Parque","Park"],["monumento","Monumento","Monument"]]},
+  {k:"retail", es:"Compras", en:"Shopping", emoji:"🛍", live:false,
+    types:[["tienda","Tienda","Shop"],["mercado","Mercado","Market"],["ropa","Ropa","Clothing"],
+           ["joyeria","Joyería","Jewelry"],["regalos","Regalos","Gifts"],["equipo_deportivo","Equipo deportivo","Sports equipment"]]},
+  {k:"wellness", es:"Bienestar", en:"Wellness", emoji:"🧘", live:false,
+    types:[["yoga","Yoga","Yoga"],["gym","Gimnasio","Gym"],["spa","Spa","Spa"],["belleza","Belleza","Beauty"]]},
+  {k:"lodging", es:"Hospedaje", en:"Lodging", emoji:"🛎", live:false,
+    types:[["hotel","Hotel","Hotel"],["alojamiento","Alojamiento","Vacation rental"]]},
+  {k:"services", es:"Servicios", en:"Services", emoji:"🧰", live:false, listOnly:true,
+    types:[["general","Servicios","Services"]]},
+];
+const DIET = [["vegan","Vegano","Vegan"],["vegetarian","Vegetariano","Vegetarian"],
+              ["gluten_free","Sin gluten","Gluten-free"],["dairy_free","Sin lácteos","Dairy-free"]];
+
+/* ---------- state ---------- */
+let lang="es", view="map";
+let S = { cat:null, type:null, diet:[], dietScope:"food", cls:null };
+let panelFor=null; // which button's panel is open
+
+const t=(o)=> lang==="en"?o.en:o.es;
+const pairLabel=(arr)=> lang==="en"?arr[2]:arr[1];
+
+/* ---------- render bar ---------- */
+function renderBar(){
+  const bar=document.getElementById("bar");
+  bar.innerHTML="";
+  // 1. Heart
+  bar.appendChild(mk(`<button class="btn icon ${S.fav?'active':''}" id="b_fav">♥</button>`,()=>{S.fav=!S.fav; renderBar(); renderState();}));
+  // 2. Clock
+  bar.appendChild(mk(`<button class="btn icon ${S.clock?'active':''}" id="b_clock">🕚</button>`,()=>{S.clock=!S.clock; renderBar(); renderState();}));
+  // 3. Category
+  const cat = S.cat ? CATS.find(c=>c.k===S.cat) : null;
+  if(!cat){
+    bar.appendChild(mk(`<button class="btn ${panelFor==='cat'?'open':''}" id="b_cat">${t(L.bar_cat)} <span class="car">▾</span></button>`,()=>openPanel('cat','b_cat')));
+  } else {
+    // collapsed green check (name if room)
+    bar.appendChild(mk(`<button class="btn chosen" id="b_cat"><span class="ck">✓</span> ${t(cat)}</button>`,()=>openPanel('cat','b_cat')));
+    // secondary: Type
+    const typeLbl = S.type ? pairLabel(cat.types.find(x=>x[0]===S.type)) : t(L.bar_type);
+    bar.appendChild(mk(`<button class="btn pop ${S.type?'sel':''} ${panelFor==='type'?'open':''}" id="b_type">${typeLbl} <span class="car">▾</span></button>`,()=>openPanel('type','b_type')));
+    // Diet only for food_drink
+    if(cat.diet){
+      const dlbl = t(L.bar_diet)+(S.diet.length?` · ${S.diet.length}`:"");
+      bar.appendChild(mk(`<button class="btn pop diet ${S.diet.length?'sel':''} ${panelFor==='diet'?'open':''}" id="b_diet">${dlbl} <span class="car">▾</span></button>`,()=>openPanel('diet','b_diet')));
+    }
+    // Events → Class third button, only when class_workshop chosen
+    if(cat.isEvents && S.type==='class_workshop'){
+      const clbl = S.cls ? pairLabel(cat.classTypes.find(x=>x[0]===S.cls)) : t(L.bar_class);
+      bar.appendChild(mk(`<button class="btn pop ${S.cls?'sel':''} ${panelFor==='class'?'open':''}" id="b_class">${clbl} <span class="car">▾</span></button>`,()=>openPanel('class','b_class')));
+    }
+  }
+}
+function mk(html,onclick){ const d=document.createElement('div'); d.innerHTML=html.trim(); const el=d.firstChild; el.addEventListener('click',(e)=>{e.stopPropagation(); onclick();}); return el; }
+
+/* ---------- panels ---------- */
+function openPanel(which,anchorId){
+  if(panelFor===which){ closeAll(); return; }
+  panelFor=which;
+  const panel=document.getElementById("panel"), scrim=document.getElementById("scrim");
+  panel.innerHTML=buildPanel(which);
+  // position under the anchor
+  const a=document.getElementById(anchorId).getBoundingClientRect();
+  const ph=document.querySelector('.phone').getBoundingClientRect();
+  let left=a.left-ph.left; left=Math.max(10,Math.min(left,ph.width-232-10));
+  panel.style.left=left+"px"; panel.style.top=(a.bottom-ph.top+8)+"px";
+  panel.classList.add("show"); scrim.classList.add("show");
+  renderBar();
+}
+function closeAll(){ panelFor=null; document.getElementById("panel").classList.remove("show"); document.getElementById("scrim").classList.remove("show"); renderBar(); }
+
+function buildPanel(which){
+  if(which==='cat'){
+    const live = CATS.filter(c=>c.live);
+    const hidden = CATS.filter(c=>!c.live);
+    let h = live.map(c=>
+      `<button class="row ${S.cat===c.k?'on':''}" onclick="pickCat('${c.k}')">
+        <span>${c.emoji} ${t(c)}</span><span class="ck">✓</span></button>`).join("");
+    h += `<div class="pdiv"></div><div class="phint">${lang==='en'?'Below: built, hidden live until a pin exists (shown for review)':'Abajo: creadas, ocultas en vivo hasta tener un pin (mostradas para revisión)'}</div>`;
+    h += hidden.map(c=>
+      `<button class="row ${S.cat===c.k?'on':''}" style="opacity:.62" onclick="pickCat('${c.k}')">
+        <span>${c.emoji} ${t(c)}${c.listOnly?(lang==='en'?' · list-only':' · solo lista'):''}</span><span class="ck">✓</span></button>`).join("");
+    return h;
+  }
+  const cat=CATS.find(c=>c.k===S.cat);
+  if(which==='type'){
+    const cls = cat.isEvents?'ev':'';
+    return cat.types.map(ty=>
+      `<button class="row ${cls} ${S.type===ty[0]?'on':''}" onclick="pickType('${ty[0]}')">
+        <span>${pairLabel(ty)}</span><span class="ck">✓</span></button>`).join("");
+  }
+  if(which==='diet'){
+    let h=DIET.map(d=>
+      `<button class="row diet ${S.diet.includes(d[0])?'on':''}" onclick="toggleDiet('${d[0]}')">
+        <span>${pairLabel(d)}</span><span class="ck">✓</span></button>`).join("");
+    h+=`<div class="phint">${lang==='en'?'Includes “option available” dishes.':'Incluye platillos con opción disponible.'}</div>`;
+    h+=`<div class="pdiv"></div><div class="seg">`+
+       [["food","Comida","Food"],["drink","Bebida","Drinks"],["both","Todo","Both"]].map(s=>
+        `<button class="${S.dietScope===s[0]?'on':''}" onclick="setScope('${s[0]}')">${pairLabel(s)}</button>`).join("")+`</div>`;
+    return h;
+  }
+  if(which==='class'){
+    return cat.classTypes.map(ct=>
+      `<button class="row ev ${S.cls===ct[0]?'on':''}" onclick="pickClass('${ct[0]}')">
+        <span>${pairLabel(ct)}</span><span class="ck">✓</span></button>`).join("");
+  }
+  return "";
+}
+function pickCat(k){ if(S.cat===k){ S.cat=null; } else { S.cat=k; } S.type=null; S.diet=[]; S.cls=null; closeAll(); renderState(); }
+function pickType(k){ S.type = S.type===k?null:k; if(k!=='class_workshop') S.cls=null; closeAll(); renderState(); }
+function toggleDiet(k){ S.diet = S.diet.includes(k)?S.diet.filter(x=>x!==k):[...S.diet,k]; renderBar(); renderState(); /*keep open*/ 
+  document.getElementById("panel").innerHTML=buildPanel('diet'); }
+function setScope(s){ S.dietScope=s; document.getElementById("panel").innerHTML=buildPanel('diet'); renderState(); }
+function pickClass(k){ S.cls = S.cls===k?null:k; closeAll(); renderState(); }
+
+/* ---------- fake map / state badge ---------- */
+function renderState(){
+  const cat=S.cat?CATS.find(c=>c.k===S.cat):null;
+  // pins
+  const stage=document.querySelector('.stage');
+  stage.querySelectorAll('.pin').forEach(p=>p.remove());
+  const mt=document.getElementById("maptxt");
+  document.getElementById("vtoggle").textContent = view==="map"? t(L.mapview): t(L.listview);
+
+  // build human summary
+  let parts=[];
+  if(S.fav) parts.push(lang==='en'?'♥ Favorites':'♥ Favoritos');
+  if(S.clock) parts.push(lang==='en'?'● Open now':'● Abierto ahora');
+  if(cat){
+    let c=t(cat);
+    if(S.type){ c+=" › "+pairLabel(cat.types.find(x=>x[0]===S.type)); }
+    if(S.cls){ c+=" › "+pairLabel(cat.classTypes.find(x=>x[0]===S.cls)); }
+    parts.push(c);
+  }
+  if(S.diet.length){ parts.push((lang==='en'?'Diet: ':'Dieta: ')+S.diet.map(d=>pairLabel(DIET.find(x=>x[0]===d))).join(", ")); }
+
+  const sb=document.getElementById("state");
+  if(!parts.length){
+    sb.innerHTML = lang==='en'
+      ? 'No filters — showing everything in view.'
+      : 'Sin filtros — mostrando todo lo visible.';
+  } else {
+    sb.innerHTML = (lang==='en'?'<b>Active:</b> ':'<b>Activo:</b> ')+parts.join('  ·  ');
+  }
+
+  // list-only hint for Services
+  if(cat && cat.listOnly && view==="map"){
+    mt.innerHTML = lang==='en'
+      ? '🧰 Services have no map pins —<br>switch to <b>list view</b> to see them.'
+      : '🧰 Los servicios no tienen pines —<br>cambia a <b>vista de lista</b> para verlos.';
+  } else if(view==="list"){
+    mt.innerHTML = lang==='en' ? '☰ List view<br>(everything matching, pinned or not)' : '☰ Vista de lista<br>(todo lo que coincide, con pin o sin pin)';
+  } else {
+    // scatter a few emoji pins to suggest a filtered map
+    mt.innerHTML="";
+    const emoji = cat? cat.emoji : "📍";
+    const coords=[[30,40],[55,30],[45,60],[70,55],[25,65],[62,70]];
+    const n = cat? (cat.live?5:0) : 6;
+    for(let i=0;i<n;i++){ const p=document.createElement('div'); p.className='pin'; p.textContent=emoji; p.style.left=coords[i][0]+'%'; p.style.top=coords[i][1]+'%'; stage.appendChild(p); }
+    if(n===0) mt.innerHTML = lang==='en' ? 'No live places in this category yet.' : 'Aún no hay lugares activos en esta categoría.';
+  }
+  renderNote();
+}
+function toggleView(){ view = view==="map"?"list":"map"; renderState(); }
+function toggleLang(){ lang = lang==="es"?"en":"es"; document.getElementById("lang").textContent = lang==="es"?"EN":"ES"; renderBar(); renderState(); if(panelFor){document.getElementById("panel").innerHTML=buildPanel(panelFor);} }
+
+function renderNote(){
+  document.getElementById("note").innerHTML = lang==='en'
+    ? '<b>Prototype</b> — tap ♥ / 🕚 (global), then <b>Category</b>. Pick one → it collapses to a green ✓ and <b>Type</b> (+ <b>Diet</b> for Food+Drink) pop up beside it. In Events, pick <b>Class/Workshop</b> → a third <b>Class</b> button appears. Hidden categories (Shopping, Wellness, Lodging, Services) are shown here for review; live they stay hidden until a pin exists. Try <b>Services</b> + map to see the list-only behavior.'
+    : '<b>Prototipo</b> — toca ♥ / 🕚 (globales), luego <b>Categoría</b>. Elige una → se colapsa a un ✓ verde y aparecen <b>Tipo</b> (+ <b>Dieta</b> en Comida y Bebida) al lado. En Eventos, elige <b>Clase / Taller</b> → aparece un tercer botón <b>Clase</b>. Las categorías ocultas (Compras, Bienestar, Hospedaje, Servicios) se muestran aquí para revisión; en vivo quedan ocultas hasta tener un pin. Prueba <b>Servicios</b> + mapa para ver el comportamiento de solo-lista.';
+}
+
+renderBar(); renderState();
+</script>
+</body>
+</html>
