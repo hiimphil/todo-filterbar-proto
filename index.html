@@ -58,6 +58,7 @@
   /* collapsed category = green check */
   .btn.chosen{background:var(--green); color:#fff; border-color:var(--green);}
   .btn.chosen .ck{font-weight:800;}
+  .btn.icononly{font-size:18px; padding:8px 12px; line-height:1;}
   /* active secondary (type/diet/class with a pick) */
   .btn.sel{background:var(--terracota); color:var(--crema); border-color:var(--terracota);}
   .btn.sel.diet{background:var(--green); border-color:var(--green); color:#fff;}
@@ -191,8 +192,9 @@ function renderBar(){
   if(!cat){
     bar.appendChild(mk(`<button class="btn ${panelFor==='cat'?'open':''}" id="b_cat">${t(L.bar_cat)} <span class="car">▾</span></button>`,()=>openPanel('cat','b_cat')));
   } else {
-    // collapsed green check (name if room)
-    bar.appendChild(mk(`<button class="btn chosen" id="b_cat"><span class="ck">✓</span> ${t(cat)}</button>`,()=>openPanel('cat','b_cat')));
+    // collapsed green button = ICON ONLY (no name, no check) — keeps the bar
+    // short regardless of category-name length. Tap reopens the picker.
+    bar.appendChild(mk(`<button class="btn chosen icononly" id="b_cat" aria-label="${t(cat)}">${cat.emoji}</button>`,()=>openPanel('cat','b_cat')));
     // secondary: Type
     const typeLbl = S.type ? pairLabel(cat.types.find(x=>x[0]===S.type)) : t(L.bar_type);
     bar.appendChild(mk(`<button class="btn pop ${S.type?'sel':''} ${panelFor==='type'?'open':''}" id="b_type">${typeLbl} <span class="car">▾</span></button>`,()=>openPanel('type','b_type')));
@@ -323,8 +325,8 @@ function toggleLang(){ lang = lang==="es"?"en":"es"; document.getElementById("la
 
 function renderNote(){
   document.getElementById("note").innerHTML = lang==='en'
-    ? '<b>Prototype</b> — tap ♥ / 🕚 (global), then <b>Category</b>. Pick one → it collapses to a green ✓ and <b>Type</b> (+ <b>Diet</b> for Food+Drink) pop up beside it. In Events, pick <b>Class/Workshop</b> → a third <b>Class</b> button appears. Hidden categories (Shopping, Wellness, Lodging, Services) are shown here for review; live they stay hidden until a pin exists. Try <b>Services</b> + map to see the list-only behavior.'
-    : '<b>Prototipo</b> — toca ♥ / 🕚 (globales), luego <b>Categoría</b>. Elige una → se colapsa a un ✓ verde y aparecen <b>Tipo</b> (+ <b>Dieta</b> en Comida y Bebida) al lado. En Eventos, elige <b>Clase / Taller</b> → aparece un tercer botón <b>Clase</b>. Las categorías ocultas (Compras, Bienestar, Hospedaje, Servicios) se muestran aquí para revisión; en vivo quedan ocultas hasta tener un pin. Prueba <b>Servicios</b> + mapa para ver el comportamiento de solo-lista.';
+    ? '<b>Prototype</b> — tap ♥ / 🕚 (global), then <b>Category</b>. Pick one → it collapses to a green <b>icon-only</b> button (no name — keeps the bar short), and <b>Type</b> (+ <b>Diet</b> for Food+Drink) pop up beside it. <i>The green icons are placeholders — real per-category glyphs to be designed (we have per-type pin art, but the 7 vertical icons are new).</i> In Events, pick <b>Class/Workshop</b> → a third <b>Class</b> button appears. Hidden categories (Shopping, Wellness, Lodging, Services) are shown in the picker for review; live they stay hidden until a pin exists. Try <b>Services</b> + map to see the list-only behavior.'
+    : '<b>Prototipo</b> — toca ♥ / 🕚 (globales), luego <b>Categoría</b>. Elige una → se colapsa a un botón verde <b>solo con ícono</b> (sin nombre — mantiene la barra corta) y aparecen <b>Tipo</b> (+ <b>Dieta</b> en Comida y Bebida) al lado. <i>Los íconos verdes son provisionales — faltan diseñar los glifos por categoría (tenemos arte de pin por tipo, pero los 7 íconos de categoría son nuevos).</i> En Eventos, elige <b>Clase / Taller</b> → aparece un tercer botón <b>Clase</b>. Las categorías ocultas (Compras, Bienestar, Hospedaje, Servicios) se muestran en el selector para revisión; en vivo quedan ocultas hasta tener un pin. Prueba <b>Servicios</b> + mapa para ver el comportamiento de solo-lista.';
 }
 
 renderBar(); renderState();
