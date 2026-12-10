@@ -237,13 +237,13 @@ function renderChips(){
   if(S.clock) add(`<button class="chip" style="background:var(--green);color:#fff"><span>${lang==='en'?'● Open now':'● Abierto ahora'}</span><span class="x">✕</span></button>`,()=>{S.clock=false; refresh();});
   if(cat){
     const evc = cat.isEvents ? 'ev' : 'cat';
-    add(`<button class="chip ${evc}"><span>${cat.emoji} ${t(cat)}</span><span class="x">✕</span></button>`,()=>{S.cat=null;S.type=null;S.diet=[];S.cls=null; refresh();});
+    add(`<button class="chip ${evc}"><span>${t(cat)}</span><span class="x">✕</span></button>`,()=>{S.cat=null;S.type=null;S.diet=[];S.cls=null; refresh();});
     if(S.type){ const ty=cat.types.find(x=>x[0]===S.type);
       add(`<button class="chip ${cat.isEvents?'ev':'type'}"><span>${pairLabel(ty)}</span><span class="x">✕</span></button>`,()=>{S.type=null;S.cls=null; refresh();}); }
     if(S.cls){ const ct=cat.classTypes.find(x=>x[0]===S.cls);
       add(`<button class="chip ev"><span>${pairLabel(ct)}</span><span class="x">✕</span></button>`,()=>{S.cls=null; refresh();}); }
     if(cat.diet) S.diet.forEach(d=>{ const dd=DIET.find(x=>x[0]===d);
-      add(`<button class="chip diet"><span>🌱 ${pairLabel(dd)}</span><span class="x">✕</span></button>`,()=>{S.diet=S.diet.filter(x=>x!==d); refresh();}); });
+      add(`<button class="chip diet"><span>${pairLabel(dd)}</span><span class="x">✕</span></button>`,()=>{S.diet=S.diet.filter(x=>x!==d); refresh();}); });
   }
   // clear all when 2+ chips
   if(wrap.children.length>1){
