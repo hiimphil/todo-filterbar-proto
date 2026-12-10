@@ -275,7 +275,7 @@ function buildPanel(which){
     const liveRest = CATS.filter(c=>c.live && c.k!=='events').sort(sortEs);
     const hidden = CATS.filter(c=>!c.live).sort(sortEs);
     const rowFor = (c,dim)=>`<button class="row ${S.cat===c.k?'on':''}"${dim?' style="opacity:.62"':''} onclick="pickCat('${c.k}')">
-        <span>${c.emoji} ${t(c)}${c.listOnly?(lang==='en'?' · list-only':' · solo lista'):''}</span><span class="ck">✓</span></button>`;
+        <span>${t(c)}${c.listOnly?(lang==='en'?' · list-only':' · solo lista'):''}</span><span class="ck">✓</span></button>`;
     // Events pulled OUT of the alphabetical list, pinned on top with a thin rule
     let h = rowFor(events,false);
     h += `<div class="pdiv"></div>`;
