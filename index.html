@@ -59,6 +59,19 @@
   .btn.chosen{background:var(--green); color:#fff; border-color:var(--green);}
   .btn.chosen .ck{font-weight:800;}
   .btn.icononly{font-size:18px; padding:8px 12px; line-height:1;}
+  .btn.ckonly{font-size:15px; font-weight:800; padding:8px 13px; line-height:1;}
+
+  /* chips row (site standard — matches list-view) */
+  .chips{display:flex; gap:8px; padding:0 12px 11px; overflow-x:auto; align-items:center; background:var(--crema); -ms-overflow-style:none; scrollbar-width:none;}
+  .chips::-webkit-scrollbar{display:none;}
+  .chips:empty{display:none;}
+  .chip{flex:0 0 auto; white-space:nowrap; display:inline-flex; align-items:center; gap:7px; border-radius:999px; padding:7px 13px; font-size:14px; font-weight:700; box-shadow:0 1px 3px rgba(14,42,45,.12); border:none; cursor:pointer; font-family:var(--body);}
+  .chip.cat{background:var(--terracota); color:var(--crema);}
+  .chip.type{background:var(--terracota); color:var(--crema);}
+  .chip.diet{background:var(--green); color:#fff;}
+  .chip.ev{background:var(--ocre); color:var(--noche);}
+  .chip .x{opacity:.72; font-weight:800;}
+  .chip.clear{background:var(--crema); border:1px solid var(--cantera); color:rgba(14,42,45,.7); box-shadow:none;}
   /* active secondary (type/diet/class with a pick) */
   .btn.sel{background:var(--terracota); color:var(--crema); border-color:var(--terracota);}
   .btn.sel.diet{background:var(--green); border-color:var(--green); color:#fff;}
@@ -117,6 +130,7 @@
   </div>
 
   <div class="bar" id="bar"></div>
+  <div class="chips" id="chips"></div>
 
   <div class="stage">
     <button class="viewtoggle" id="vtoggle" onclick="toggleView()"></button>
@@ -192,9 +206,9 @@ function renderBar(){
   if(!cat){
     bar.appendChild(mk(`<button class="btn ${panelFor==='cat'?'open':''}" id="b_cat">${t(L.bar_cat)} <span class="car">▾</span></button>`,()=>openPanel('cat','b_cat')));
   } else {
-    // collapsed green button = ICON ONLY (no name, no check) — keeps the bar
-    // short regardless of category-name length. Tap reopens the picker.
-    bar.appendChild(mk(`<button class="btn chosen icononly" id="b_cat" aria-label="${t(cat)}">${cat.emoji}</button>`,()=>openPanel('cat','b_cat')));
+    // collapsed green button = a CHECK only (signals "category active"); the
+    // actual choice shows as a removable chip below the bar (site standard).
+    bar.appendChild(mk(`<button class="btn chosen ckonly" id="b_cat" aria-label="${t(cat)}"><span class="ck">✓</span></button>`,()=>openPanel('cat','b_cat')));
     // secondary: Type
     const typeLbl = S.type ? pairLabel(cat.types.find(x=>x[0]===S.type)) : t(L.bar_type);
     bar.appendChild(mk(`<button class="btn pop ${S.type?'sel':''} ${panelFor==='type'?'open':''}" id="b_type">${typeLbl} <span class="car">▾</span></button>`,()=>openPanel('type','b_type')));
@@ -211,6 +225,32 @@ function renderBar(){
   }
 }
 function mk(html,onclick){ const d=document.createElement('div'); d.innerHTML=html.trim(); const el=d.firstChild; el.addEventListener('click',(e)=>{e.stopPropagation(); onclick();}); return el; }
+
+/* ---------- chips row: every active choice as a removable chip (site standard) ---------- */
+function renderChips(){
+  const wrap=document.getElementById("chips");
+  wrap.innerHTML="";
+  const cat=S.cat?CATS.find(c=>c.k===S.cat):null;
+  const add=(html,onclick)=>wrap.appendChild(mk(html,onclick));
+  // favorites + clock chips (match list-view: these also chip out)
+  if(S.fav) add(`<button class="chip" style="background:var(--green);color:#fff"><span>${lang==='en'?'♥ Favorites':'♥ Favoritos'}</span><span class="x">✕</span></button>`,()=>{S.fav=false; refresh();});
+  if(S.clock) add(`<button class="chip" style="background:var(--green);color:#fff"><span>${lang==='en'?'● Open now':'● Abierto ahora'}</span><span class="x">✕</span></button>`,()=>{S.clock=false; refresh();});
+  if(cat){
+    const evc = cat.isEvents ? 'ev' : 'cat';
+    add(`<button class="chip ${evc}"><span>${cat.emoji} ${t(cat)}</span><span class="x">✕</span></button>`,()=>{S.cat=null;S.type=null;S.diet=[];S.cls=null; refresh();});
+    if(S.type){ const ty=cat.types.find(x=>x[0]===S.type);
+      add(`<button class="chip ${cat.isEvents?'ev':'type'}"><span>${pairLabel(ty)}</span><span class="x">✕</span></button>`,()=>{S.type=null;S.cls=null; refresh();}); }
+    if(S.cls){ const ct=cat.classTypes.find(x=>x[0]===S.cls);
+      add(`<button class="chip ev"><span>${pairLabel(ct)}</span><span class="x">✕</span></button>`,()=>{S.cls=null; refresh();}); }
+    if(cat.diet) S.diet.forEach(d=>{ const dd=DIET.find(x=>x[0]===d);
+      add(`<button class="chip diet"><span>🌱 ${pairLabel(dd)}</span><span class="x">✕</span></button>`,()=>{S.diet=S.diet.filter(x=>x!==d); refresh();}); });
+  }
+  // clear all when 2+ chips
+  if(wrap.children.length>1){
+    add(`<button class="chip clear">${lang==='en'?'Clear all':'Limpiar todo'}</button>`,()=>{S={cat:null,type:null,diet:[],dietScope:"food",cls:null,fav:false,clock:false}; refresh();});
+  }
+}
+function refresh(){ closeAll(); renderBar(); renderState(); }
 
 /* ---------- panels ---------- */
 function openPanel(which,anchorId){
@@ -322,14 +362,15 @@ function renderState(){
     if(n===0) mt.innerHTML = lang==='en' ? 'No live places in this category yet.' : 'Aún no hay lugares activos en esta categoría.';
   }
   renderNote();
+  renderChips();
 }
 function toggleView(){ view = view==="map"?"list":"map"; renderState(); }
 function toggleLang(){ lang = lang==="es"?"en":"es"; document.getElementById("lang").textContent = lang==="es"?"EN":"ES"; renderBar(); renderState(); if(panelFor){document.getElementById("panel").innerHTML=buildPanel(panelFor);} }
 
 function renderNote(){
   document.getElementById("note").innerHTML = lang==='en'
-    ? '<b>Prototype</b> — tap ♥ / 🕚 (global), then <b>Category</b>. Pick one → it collapses to a green <b>icon-only</b> button (no name — keeps the bar short), and <b>Type</b> (+ <b>Diet</b> for Food+Drink) pop up beside it. <i>The green icons are placeholders — real per-category glyphs to be designed (we have per-type pin art, but the 7 vertical icons are new).</i> In Events, pick <b>Class/Workshop</b> → a third <b>Class</b> button appears. Hidden categories (Shopping, Wellness, Lodging, Services) are shown in the picker for review; live they stay hidden until a pin exists. Try <b>Services</b> + map to see the list-only behavior.'
-    : '<b>Prototipo</b> — toca ♥ / 🕚 (globales), luego <b>Categoría</b>. Elige una → se colapsa a un botón verde <b>solo con ícono</b> (sin nombre — mantiene la barra corta) y aparecen <b>Tipo</b> (+ <b>Dieta</b> en Comida y Bebida) al lado. <i>Los íconos verdes son provisionales — faltan diseñar los glifos por categoría (tenemos arte de pin por tipo, pero los 7 íconos de categoría son nuevos).</i> En Eventos, elige <b>Clase / Taller</b> → aparece un tercer botón <b>Clase</b>. Las categorías ocultas (Compras, Bienestar, Hospedaje, Servicios) se muestran en el selector para revisión; en vivo quedan ocultas hasta tener un pin. Prueba <b>Servicios</b> + mapa para ver el comportamiento de solo-lista.';
+    ? '<b>Prototype</b> — tap ♥ / 🕚 (global), then <b>Category</b>. Pick one → the Category button collapses to a green <b>✓</b> and your choices appear as <b>removable chips below the bar</b> (same pattern as the live list view — tap ✕ to drop one). <b>Type</b> (+ <b>Diet</b> for Food+Drink) pop up beside the ✓. In Events, pick <b>Class/Workshop</b> → a third <b>Class</b> button appears. Hidden categories are shown in the picker for review; live they stay hidden until a pin exists. Try <b>Services</b> + map to see the list-only behavior.'
+    : '<b>Prototipo</b> — toca ♥ / 🕚 (globales), luego <b>Categoría</b>. Elige una → el botón Categoría se colapsa a un <b>✓</b> verde y tus elecciones aparecen como <b>chips removibles debajo de la barra</b> (igual que la vista de lista actual — toca ✕ para quitar una). <b>Tipo</b> (+ <b>Dieta</b> en Comida y Bebida) aparecen junto al ✓. En Eventos, elige <b>Clase / Taller</b> → aparece un tercer botón <b>Clase</b>. Las categorías ocultas se muestran en el selector para revisión; en vivo quedan ocultas hasta tener un pin. Prueba <b>Servicios</b> + mapa para ver el comportamiento de solo-lista.';
 }
 
 renderBar(); renderState();
