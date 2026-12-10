@@ -142,7 +142,7 @@ const L = {
   listview:  {es:"Ver mapa", en:"View map"},
 };
 const CATS = [
-  {k:"entertainment", es:"Entretenimiento", en:"Entertainment", emoji:"🎭", live:true,
+  {k:"entertainment", es:"Locales", en:"Venues", emoji:"🎭", live:true,
     types:[["cine","Cine","Cinema"],["teatro","Teatro","Theatre"],["club","Club","Club"],
            ["cocteleria","Coctelería","Cocktails"],["live_music_venue","Música en vivo","Live music venue"]]},
   {k:"events", es:"Eventos", en:"Events", emoji:"✨", live:true, isEvents:true,
@@ -155,7 +155,7 @@ const CATS = [
     types:[["restaurante","Restaurante","Restaurant"],["cafe","Café","Café"],
            ["cocteleria","Coctelería","Cocktails"],["vino","Vino","Wine"],
            ["cantina","Cantina","Cantina"],["sports_bar","Bar deportivo","Sports bar"]]},
-  {k:"sights", es:"Lugares", en:"Sights", emoji:"📍", live:true,
+  {k:"sights", es:"Lugares", en:"Landmarks", emoji:"📍", live:true,
     types:[["landmark","Lugar emblemático","Landmark"],["iglesia","Iglesia","Church"],
            ["mirador","Mirador","Viewpoint"],["parque","Parque","Park"],["monumento","Monumento","Monument"]]},
   {k:"retail", es:"Compras", en:"Shopping", emoji:"🛍", live:false,
@@ -230,15 +230,18 @@ function closeAll(){ panelFor=null; document.getElementById("panel").classList.r
 
 function buildPanel(which){
   if(which==='cat'){
-    const live = CATS.filter(c=>c.live);
-    const hidden = CATS.filter(c=>!c.live);
-    let h = live.map(c=>
-      `<button class="row ${S.cat===c.k?'on':''}" onclick="pickCat('${c.k}')">
-        <span>${c.emoji} ${t(c)}</span><span class="ck">✓</span></button>`).join("");
+    const sortEs = (a,b)=> t(a).localeCompare(t(b), 'es', {sensitivity:'base'});
+    const events = CATS.find(c=>c.k==='events');
+    const liveRest = CATS.filter(c=>c.live && c.k!=='events').sort(sortEs);
+    const hidden = CATS.filter(c=>!c.live).sort(sortEs);
+    const rowFor = (c,dim)=>`<button class="row ${S.cat===c.k?'on':''}"${dim?' style="opacity:.62"':''} onclick="pickCat('${c.k}')">
+        <span>${c.emoji} ${t(c)}${c.listOnly?(lang==='en'?' · list-only':' · solo lista'):''}</span><span class="ck">✓</span></button>`;
+    // Events pulled OUT of the alphabetical list, pinned on top with a thin rule
+    let h = rowFor(events,false);
+    h += `<div class="pdiv"></div>`;
+    h += liveRest.map(c=>rowFor(c,false)).join("");
     h += `<div class="pdiv"></div><div class="phint">${lang==='en'?'Below: built, hidden live until a pin exists (shown for review)':'Abajo: creadas, ocultas en vivo hasta tener un pin (mostradas para revisión)'}</div>`;
-    h += hidden.map(c=>
-      `<button class="row ${S.cat===c.k?'on':''}" style="opacity:.62" onclick="pickCat('${c.k}')">
-        <span>${c.emoji} ${t(c)}${c.listOnly?(lang==='en'?' · list-only':' · solo lista'):''}</span><span class="ck">✓</span></button>`).join("");
+    h += hidden.map(c=>rowFor(c,true)).join("");
     return h;
   }
   const cat=CATS.find(c=>c.k===S.cat);
